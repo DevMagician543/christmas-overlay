@@ -1,0 +1,50 @@
+-- Hyprland 0.57 Lua bridge. The overlay keeps an empty Wayland input region.
+local held, ticks, previous_x, previous_y = false, 0, nil, nil
+local drag_timer
+
+local function publish(kind, point)
+    local message = string.format("christmas-pointer|%s|%.2f|%.2f", kind, point.x, point.y)
+    hl.dispatch(hl.dsp.event(message))
+end
+
+local function finish(kind)
+    if not held then return end
+    held = false
+    drag_timer:set_enabled(false)
+    publish(kind, hl.get_cursor_pos())
+end
+
+drag_timer = hl.timer(function()
+    ticks = ticks + 1
+    if ticks >= 1800 then
+        finish("cancel")
+        return
+    end
+    local point = hl.get_cursor_pos()
+    if point.x ~= previous_x or point.y ~= previous_y or ticks % 16 == 0 then
+        publish("move", point)
+        previous_x, previous_y = point.x, point.y
+    end
+end, { timeout = 28, type = "repeat" })
+drag_timer:set_enabled(false)
+
+hl.bind("mouse:274", function()
+    if held then finish("cancel") end
+    local monitor = hl.get_monitor_at_cursor()
+    if not monitor then return end
+    local visible = false
+    for _, layer in ipairs(hl.get_layers({ namespace = "christmas-overlay" })) do
+        if layer.monitor and layer.monitor.name == monitor.name then visible = true; break end
+    end
+    if not visible then return end
+    local point = hl.get_cursor_pos()
+    held, ticks, previous_x, previous_y = true, 0, point.x, point.y
+    publish("down", point)
+    drag_timer:set_enabled(true)
+end, { non_consuming = true, description = "Christmas Overlay: middle-button drag" })
+
+hl.bind("mouse:274", function() finish("up") end, {
+    release = true, non_consuming = true, ignore_mods = true,
+    locked = true, submap_universal = true,
+    description = "Christmas Overlay: release middle-button drag",
+})

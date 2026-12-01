@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+set -euo pipefail
+xdg_path() {
+  local value=$1 fallback=$2
+  if [[ "$value" = /* ]]; then printf '%s' "$value"; else printf '%s' "$HOME/$fallback"; fi
+}
+app="$(xdg_path "${XDG_DATA_HOME:-}" .local/share)/christmas-overlay"
+config_dir="$(xdg_path "${XDG_CONFIG_HOME:-}" .config)/christmas-overlay"
+state_dir="$(xdg_path "${XDG_STATE_HOME:-}" .local/state)/christmas-overlay"
+[[ "${CHRISTMAS_OVERLAY_APP_DIR:-}" != /* ]] || app=$CHRISTMAS_OVERLAY_APP_DIR
+[[ "${CHRISTMAS_OVERLAY_CONFIG_DIR:-}" != /* ]] || config_dir=$CHRISTMAS_OVERLAY_CONFIG_DIR
+[[ "${CHRISTMAS_OVERLAY_STATE_DIR:-}" != /* ]] || state_dir=$CHRISTMAS_OVERLAY_STATE_DIR
+project="$app/current"
+config="$config_dir/settings.json"
+qml="$project/src/shell.qml"
+service=christmas-overlay.service
+unit="$(xdg_path "${XDG_CONFIG_HOME:-}" .config)/systemd/user/$service"
+
+usage() {
+  cat <<'HELP'
+Usage: christmas-mode on|off|toggle|status
+       christmas-mode plow|interact|exit-interaction
+       christmas-mode set FEATURE on|off
+       christmas-mode configure KEY VALUE [KEY VALUE ...]
+       christmas-mode snow-style [classic|powder|moonlit|warm]
+       christmas-mode dev-fill MONITOR HEIGHT  (requires devTestMode=true)
+       christmas-mode reset-settings
+       christmas-mode reset-snow --yes
+Features: snowfall accumulation windowSnow snowplow snowballs snowman garland devTestMode
+Snowfall configuration keys: snowflakeStyle classic|mixed, crystalRatio 0..1, crystalRotation true|false
+HELP
+}
+is_on() { systemctl --user is-active --quiet "$service"; }
+configure() { python3 "$project/bin/update-settings.py" "$config" "$@"; }
+managed() {
+  [[ -f "$unit" && ! -L "$unit" ]] && [[ "$(head -n1 -- "$unit")" == '# Managed by Christmas Overlay' ]] &&
+    [[ -f "$qml" ]] || { echo 'Install this release with bin/install.sh first.' >&2; exit 1; }
+}
+runtime_lock() {
+  if [[ "${XDG_RUNTIME_DIR:-}" != /* || ! -d "$XDG_RUNTIME_DIR" || ! -O "$XDG_RUNTIME_DIR" ]]; then
+    echo 'Start this command in your logged-in user session with XDG_RUNTIME_DIR set.' >&2
+    exit 1
+  fi
+  exec 9>"$XDG_RUNTIME_DIR/christmas-overlay.lock"
+  flock 9
+}
+turn_on() {
+  local display="${WAYLAND_DISPLAY:-}" signature="${HYPRLAND_INSTANCE_SIGNATURE:-}" temporary
+  if [[ ! "$display" =~ ^wayland-[A-Za-z0-9_.-]+$ || ! -S "$XDG_RUNTIME_DIR/$display" ||
+        ! "$signature" =~ ^[A-Za-z0-9_.-]+$ || ! -S "$XDG_RUNTIME_DIR/hypr/$signature/.socket.sock" ]]; then
+    echo 'Run christmas-mode on from your Hyprland Wayland session.' >&2
+    exit 1
+  fi
+  umask 077
+  temporary=$(mktemp "$XDG_RUNTIME_DIR/christmas-overlay-session.XXXXXXXX")
+  printf 'WAYLAND_DISPLAY=%s\nHYPRLAND_INSTANCE_SIGNATURE=%s\n' "$display" "$signature" > "$temporary"
+  mv -T -- "$temporary" "$XDG_RUNTIME_DIR/christmas-overlay-session.env"
+  systemctl --user start "$service"
+}
+turn_off() {
+  quickshell ipc -p "$qml" call christmas exitInteraction >/dev/null 2>&1 || true
+  systemctl --user stop "$service"
+}
+case "${1:-}" in
+  on|off|toggle)
+    managed
+    runtime_lock
+    action=$1
+    if [[ "$action" == toggle ]]; then
+      if is_on; then action=off; else action=on; fi
+    fi
+    if [[ "$action" == on ]]; then turn_on; else turn_off; fi
+    ;;
+  status)
+    if is_on; then echo 'Christmas Mode: on'; quickshell ipc -p "$qml" call christmas status || true
+    else echo 'Christmas Mode: off'; fi
+    settings="$(configure --read)"
+    python3 - "$settings" <<'PY'
+import json,sys
+c=json.loads(sys.argv[1])
+print('Features: '+', '.join(f'{k}={"on" if c.get(k) else "off"}' for k in ('snowfall','accumulation','windowSnow','snowplow','snowballs','snowman','garland')))
+print('Bottom snow style: '+c.get('bottomSnowStyle','classic'))
+print('Snowfall style: '+c.get('snowflakeStyle','classic'))
+PY
+    ;;
+  plow) is_on || { echo 'Christmas Mode is off' >&2; exit 1; }; quickshell ipc -p "$qml" call christmas plow ;;
+  snow-style)
+    style="${2:-}"
+    if [[ -z "$style" ]]; then
+      settings="$(configure --read)"
+      python3 - "$settings" <<'PY'
+import json,sys
+print(json.loads(sys.argv[1]).get('bottomSnowStyle','classic'))
+PY
+      exit 0
+    fi
+    [[ "$style" =~ ^(classic|powder|moonlit|warm)$ && $# -eq 2 ]] || { usage; exit 2; }
+    configure bottomSnowStyle "$style"
+    ;;
+  configure) shift; configure "$@" ;;
+  reset-settings)
+    [[ $# -eq 1 ]] || { usage; exit 2; }
+    configure --defaults
+    ;;
+  dev-fill)
+    is_on || { echo 'Christmas Mode is off' >&2; exit 1; }
+    monitor="${2:-}"; amount="${3:-}"
+    [[ "$monitor" =~ ^[A-Za-z0-9_-]+$ && "$amount" =~ ^[0-9]+([.][0-9]+)?$ ]] || { usage; exit 2; }
+    target="overlay_${monitor//[^A-Za-z0-9]/_}"
+    quickshell ipc -p "$qml" call "$target" devFill "$amount"
+    ;;
+  interact) is_on || { echo 'Christmas Mode is off' >&2; exit 1; }; quickshell ipc -p "$qml" call christmas interact ;;
+  exit-interaction) quickshell ipc -p "$qml" call christmas exitInteraction ;;
+  set)
+    feature="${2:-}"; state="${3:-}"
+    [[ "$feature" =~ ^(snowfall|accumulation|windowSnow|snowplow|snowballs|snowman|garland|devTestMode)$ ]] || { usage; exit 2; }
+    [[ "$state" == on || "$state" == off ]] || { usage; exit 2; }
+    if [[ "$state" == on ]]; then configure "$feature" true; else configure "$feature" false; fi
+    ;;
+  reset-snow)
+    [[ $# -eq 2 && "$2" == --yes ]] || { usage; exit 2; }
+    managed
+    runtime_lock
+    turn_off
+    python3 - "$state_dir" <<'PYRESET'
+from pathlib import Path
+import sys
+folder=Path(sys.argv[1])
+for pattern in ('snowmen-*.json','snow-*.json','snow-*.json.recovery'):
+    for path in folder.glob(pattern):
+        if path.is_file() and not path.is_symlink(): path.unlink()
+PYRESET
+    echo 'Snow accumulation and snowmen reset.'
+    ;;
+  *) usage; exit 2 ;;
+esac

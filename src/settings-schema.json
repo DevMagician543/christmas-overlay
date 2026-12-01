@@ -1,0 +1,30 @@
+{
+  "required": [
+    "snowfall", "accumulation", "windowSnow", "snowplow", "snowballs", "snowman", "garland",
+    "density", "fallSpeed", "wind", "opacity", "maxParticles", "fps", "accumulationRate",
+    "maxSnowHeight", "plowThreshold", "plowSpeed", "pauseOnFullscreen"
+  ],
+  "booleans": [
+    "snowfall", "accumulation", "windowSnow", "snowplow", "snowballs", "snowman", "garland",
+    "pauseOnFullscreen", "devTestMode", "crystalRotation", "atmosphericDepth", "windGusts"
+  ],
+  "numbers": {
+    "density": [0, 150], "fallSpeed": [0.1, 3], "wind": [-3, 3],
+    "opacity": [0, 1], "maxParticles": [1, 300], "fps": [1, 30],
+    "accumulationRate": [0, 10], "initialSnowHeight": [0, 40],
+    "maxSnowHeight": [1, 40], "plowThreshold": [1, 40],
+    "plowSpeed": [25, 300], "snowplowScale": [0.8, 1.5], "plowResidualHeight": [0, 20],
+    "plowCooldownSeconds": [0, 1200], "plowMoundCapacity": [0, 250],
+    "gatherFloor": [0, 10], "gatherRadius": [8, 120],
+    "snowballSoftImpact": [60, 600], "snowballBreakImpact": [120, 880],
+    "initialBallMass": [1, 20], "minimumBallMass": [0.1, 10],
+    "rollingGatherRate": [0, 0.5], "crystalRatio": [0, 1],
+    "windStrength": [0, 100], "depthIntensity": [0, 100]
+  },
+  "integers": ["maxParticles", "fps", "windStrength", "depthIntensity"],
+  "choices": {
+    "bottomSnowStyle": ["classic", "powder", "moonlit", "warm"],
+    "snowflakeStyle": ["classic", "mixed"],
+    "barEdge": ["left"]
+  }
+}

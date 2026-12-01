@@ -1,0 +1,11 @@
+# Managed by Christmas Overlay
+[Unit]
+Description=Christmas Overlay for Hyprland
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+UMask=0077
+EnvironmentFile=%t/christmas-overlay-session.env
+Environment=@CONFIG_ENV@ @STATE_ENV@
+ExecStart=@QUICKSHELL@ --path @SHELL@ --no-duplicate --no-color
