@@ -12,12 +12,9 @@ Christmas Overlay draws a live winter scene over your Wayland desktop. Watch sno
 
 ## Demo
 
-<!-- VIDEO_LINK_SLOT: Replace the poster and status below using docs/ADD_VIDEO.md. -->
+[![Animated illustration of a fireside snowfall, a Christmas tree terminal, a snowplow and a snowman](docs/media/demo-preview.webp)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4)
 
-[![Watch Christmas Overlay Demo](docs/media/demo-poster.webp)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4)
-
-[🎬 Watch the demo](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4)
-
+**55-second showcase** · [Download full demo (MP4)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4) · [v0.1.0 release](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0)
 
 ## Quick start
 
@@ -80,7 +77,7 @@ With the mouse bridge installed, hold the middle button near the bottom snowbank
 - [Everyday use and mouse controls](docs/USAGE.md)
 - [Configuration and saved state](docs/CONFIGURATION.md)
 - [Troubleshooting and diagnostics](docs/TROUBLESHOOTING.md)
-- [Add a release video and link the poster](docs/ADD_VIDEO.md)
+- [Demo playback and downloads](docs/ADD_VIDEO.md)
 
 ## Contributing
 
