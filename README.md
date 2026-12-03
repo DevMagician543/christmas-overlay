@@ -16,6 +16,10 @@ Christmas Overlay draws a live winter scene over your Wayland desktop. Watch sno
 
 **55-second showcase** · [Download full demo (MP4)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4) · [v0.1.0 release](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0)
 
+
+https://github.com/user-attachments/assets/0a5186c0-d529-43f6-9929-3ca9beeb2b76
+
+
 ## Quick start
 
 Run these commands from a terminal inside your Hyprland Wayland session. The installer uses your normal user account and leaves the overlay stopped.
