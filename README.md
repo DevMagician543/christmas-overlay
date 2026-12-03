@@ -8,17 +8,15 @@ Christmas Overlay draws a live winter scene over your Wayland desktop. Watch sno
 
 ![Winter banner with a snowflake crest over a blue mountain ridge and warm lights](docs/media/winter-banner.webp)
 
-[Quick start](#quick-start) · [Features](#features) · [Controls](#controls) · [Guides](#guides)
+[Demo](#demo) · [Quick start](#quick-start) · [Features](#features) · [Controls](#controls) · [Guides](#guides)
 
 ## Demo
 
-[![Animated illustration of a fireside snowfall, a Christmas tree terminal, a snowplow and a snowman](docs/media/demo-preview.webp)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4)
-
-**55-second showcase** · [Download full demo (MP4)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4) · [v0.1.0 release](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0)
-
+Watch snow drift over a live Hyprland desktop, a miniature plow clear the snowbank, and three snowballs become a snowman.
 
 https://github.com/user-attachments/assets/0a5186c0-d529-43f6-9929-3ca9beeb2b76
 
+[Full HD download (MP4)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4) · [v0.1.0 beta release](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0)
 
 ## Quick start
 

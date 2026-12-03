@@ -2,6 +2,8 @@
 
 [Back to the README demo](../README.md#demo)
 
-The README shows a looping animated WebP based on the project's original artwork. The complete **55-second showcase** is available as an MP4 on the existing v0.1.0 beta release. [Download the full demo](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4) · [v0.1.0 release](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0)
+Press **Play** in the [Demo section on GitHub](https://github.com/Nazar1Kazakov/christmas-overlay#demo) to watch the trailer in the README. Use the player's speaker control to turn on the audio.
 
-The animated preview and **Download full demo (MP4)** both point to the existing release asset. GitHub serves that file as an attachment. Open the downloaded MP4 in your browser or video player for playback.
+For offline playback, select **Full HD download (MP4)**. GitHub serves the original video as a separate download from the v0.1.0 beta release. [Download the MP4](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4) · [v0.1.0 beta release](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0)
+
+When editing the README, keep the existing GitHub video attachment URL on its own Markdown line so GitHub renders the inline player.
