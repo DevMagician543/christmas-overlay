@@ -14,9 +14,10 @@ Christmas Overlay draws a live winter scene over your Wayland desktop. Watch sno
 
 <!-- VIDEO_LINK_SLOT: Replace the poster and status below using docs/ADD_VIDEO.md. -->
 
-![Illustrated demo poster showing snowfall, a snowman and an amber snowplow](docs/media/demo-poster.webp)
+[![Watch Christmas Overlay Demo](docs/media/demo-poster.webp)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4)
 
-*The demo video will be linked here after it is added to the [v0.1.0 beta release](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0). The poster is original artwork.*
+[🎬 Watch the demo](https://github.com/Nazar1Kazakov/christmas-overlay/releases/download/v0.1.0/christmas-overlay-trailer-draft-04.mp4)
+
 
 ## Quick start
 
