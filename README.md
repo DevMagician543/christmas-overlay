@@ -1,26 +1,26 @@
 # Christmas Overlay
 
-A click-through winter layer for Hyprland. Snow falls across your desktop, builds up along the bottom, and feeds the same simulation that a miniature plow clears and that you can use to roll snowballs.
+**Bring winter to your Hyprland desktop.**
 
-**Preview** · Screenshots and a short demo will be added after the initial beta.
+Christmas Overlay draws a live winter scene over your Wayland desktop. Watch snow gather, send a miniature plow through the drifts, or roll three snowballs into a snowman.
 
-## What it does
+[![Linux](https://img.shields.io/badge/Linux-Arch--based-203c56?style=flat-square&logo=linux&logoColor=white)](#compatibility) [![Hyprland 0.57.x](https://img.shields.io/badge/Hyprland-0.57.x-286881?style=flat-square)](#compatibility) [![Quickshell 0.3.1 or newer](https://img.shields.io/badge/Quickshell-0.3.1%2B-3d5b78?style=flat-square)](#compatibility) [![Open source under MIT](https://img.shields.io/badge/open%20source-MIT-376953?style=flat-square)](LICENSE) [![v0.1.0 beta](https://img.shields.io/badge/release-v0.1.0%20beta-815b36?style=flat-square)](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0)
 
-- Layered classic flakes and rotating crystals with smooth wind and gusts.
-- Persistent snowbanks, optional snow on floating windows, and a working snowplow.
-- Middle-drag snowballs, stack three to build a snowman, or lift and throw a finished one.
-- Optional sidebar garland and Caelestia Nexus settings.
-- Per-output overlays that can pause over genuine fullscreen windows.
+![Winter banner with a snowflake crest over a blue mountain ridge and warm lights](docs/media/winter-banner.webp)
 
-## Requirements
+[Quick start](#quick-start) · [Features](#features) · [Controls](#controls) · [Guides](#guides)
 
-The beta targets Arch-based Linux with Hyprland **0.57.x** and its Lua configuration API, Quickshell **0.3.1 or later** with Hyprland support and Qt 6 Wayland, a user systemd instance, Bash, Python 3, and the standard coreutils and util-linux tools. Git is needed to clone and update.
+## Demo
 
-The original desktop implementation was exercised on CachyOS with Hyprland 0.57.2 and Quickshell 0.3.1. The portable installer and release renderer were checked on a private software Wayland compositor with a simulated Hyprland event stream. A native fresh-install run and native GPU presentation measurements remain open for the beta.
+<!-- VIDEO_LINK_SLOT: Replace the poster and status below using docs/ADD_VIDEO.md. -->
 
-Use your distribution's packages or build Quickshell following its upstream instructions. The installer uses your existing dependencies and your logged-in user account. Run it from a terminal in your Hyprland session. Other Hyprland versions, distributions, and compositors are outside the tested target.
+![Illustrated demo poster showing snowfall, a snowman and an amber snowplow](docs/media/demo-poster.webp)
 
-## Install, start, and stop
+*The demo video will be linked here after it is added to the [v0.1.0 beta release](https://github.com/Nazar1Kazakov/christmas-overlay/releases/tag/v0.1.0). The poster is original artwork.*
+
+## Quick start
+
+Run these commands from a terminal inside your Hyprland Wayland session. The installer uses your normal user account and leaves the overlay stopped.
 
 ```bash
 git clone https://github.com/Nazar1Kazakov/christmas-overlay.git
@@ -32,85 +32,59 @@ cd christmas-overlay
 ~/.local/bin/christmas-mode off
 ```
 
-Add `~/.local/bin` to your shell's `PATH` to use `christmas-mode` directly. Installation adds a controller link and a user service. It leaves the overlay stopped. `on` and `off` operate on the current session. They leave login startup settings alone.
+Add `~/.local/bin` to your `PATH` to use the shorter `christmas-mode` command. Choose optional integrations during installation or rerun the installer from the checkout while Christmas Mode is off.
 
-The installed app lives under `${XDG_DATA_HOME:-$HOME/.local/share}/christmas-overlay`. Preferences are in `${XDG_CONFIG_HOME:-$HOME/.config}/christmas-overlay/settings.json`. Snowbanks and snowmen live in `${XDG_STATE_HOME:-$HOME/.local/state}/christmas-overlay`. The user unit is under `${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user`.
+- The **core overlay and CLI** use the install command above.
+- For **middle-button interaction**, run `./bin/install.sh --with-input` and reload with `hyprctl reload`.
+- For **Caelestia Nexus settings**, run `./bin/install.sh --with-nexus` and open **Background elements → Christmas** when Caelestia next loads Nexus.
 
-### Optional middle-button interaction
+The flags can be combined. See the [installation guide](docs/INSTALLATION.md) for a manual Lua hook, storage paths, updates and removal.
 
-```bash
-./bin/install.sh --with-input
-hyprctl reload
-```
+## Features
 
-This adds one marked `dofile` block to a regular Hyprland `hyprland.lua`. For a custom or symlinked Lua configuration, add this to the Lua file you manage:
+- **Snowfall with depth.** Choose classic flakes or a mix with animated crystals. Adjust density, fall speed, opacity, atmospheric depth, wind and gusts.
+- **Snow that accumulates.** Each output has a persistent snowbank. Optional accumulation along suitable floating windows sheds powder when their geometry changes. Snow on windows is off by default.
+- **A working snowplow.** The plow clears the same bank used for snowballs. It can start automatically when enough snow has built up, or you can call it with `christmas-mode plow`.
+- **Snowballs and snowmen.** Gather, roll, lift and throw snowballs with the optional middle-button bridge. Make a snowman by stacking three balls from largest to smallest. Snowmen wear a hat and carrot nose, persist across sessions, and can break on a hard impact.
+- **Warm sidebar lights.** Enable the animated garland and choose which outputs show it. The garland follows the left edge.
+- **Wayland desktop integration.** Quickshell draws a click-through layer per output, with optional pause for true fullscreen and automatic pause for sleeping outputs. Compatible Caelestia Nexus layouts can expose the same settings as the CLI.
 
-```lua
-local data = os.getenv("XDG_DATA_HOME")
-if not data or data:sub(1, 1) ~= "/" then
-    data = os.getenv("HOME") .. "/.local/share"
-end
-dofile(data .. "/christmas-overlay/current/hyprland/christmas-pointer.lua")
-```
+## Controls
 
-Hold the middle button near the bottom snowbank and roll sideways to gather snow. Middle-drag a ball to roll or lift it, then release to drop it. Stack three balls from largest to smallest to assemble a snowman. It persists across restarts. A gentle drop leaves it in one piece, and a hard throw can break it. Double middle-click a snowman to remove it. Loose balls last for the current overlay session.
+| Action | Command |
+| --- | --- |
+| Start, stop or inspect | `christmas-mode on`, `christmas-mode off`, `christmas-mode status` |
+| Adjust snowfall | `christmas-mode configure density 42 opacity 0.7` |
+| Choose crystals | `christmas-mode configure snowflakeStyle mixed crystalRatio 0.30` |
+| Adjust wind | `christmas-mode configure windStrength 25 windGusts true` |
+| Enable snow on windows | `christmas-mode set windowSnow on` |
+| Call the plow | `christmas-mode plow` |
+| Choose a garland output | `christmas-mode configure barMonitors '["DP-1"]'` |
+| Restore factory preferences | `christmas-mode reset-settings` |
+| Uninstall and keep saved data | `./bin/uninstall.sh` from the checkout |
 
-**The underlying application can also receive the middle-click.** The bridge uses a non-consuming Hyprland binding. Choose a clear edge if the application under the pointer has an action such as middle-click paste or autoscroll.
+Use `hyprctl monitors` for your output names. Settings changes apply live while the overlay is running. Factory reset keeps saved snow and snowmen and clears the garland's output selection.
 
-### Optional Caelestia Nexus settings
+With the mouse bridge installed, hold the middle button near the bottom snowbank and roll sideways to gather snow. Middle-drag to lift, then release to place or throw. **The application underneath can also receive the middle-click.** Pick a clear edge if it uses middle-click for paste or scrolling. [Interaction details](docs/USAGE.md)
 
-```bash
-./bin/install.sh --with-nexus
-```
+## Compatibility
 
-On the tested Nexus layout, the installer registers one Christmas page in **Nexus → Background elements → Christmas**. It checks the existing page stack and refuses layouts it cannot safely patch. The page becomes available when the Caelestia shell next loads Nexus. If this option fails, install the core overlay and use the CLI below. Flags can be combined.
+- The beta **targets Arch-based Linux** with Hyprland **0.57.x** and its Lua API, Quickshell **0.3.1 or newer** with Hyprland support and Qt 6 Wayland, a user systemd instance, Bash, Python 3, coreutils and util-linux. Git is used for cloning and updates.
+- The **original desktop build** ran on CachyOS with Hyprland **0.57.2** and Quickshell **0.3.1**. The portable installer and release renderer were checked on a private software Wayland compositor with a simulated Hyprland event stream.
+- **Beta testing priorities** include native Hyprland fresh installs and compositor presentation timing. Other distributions, compositors and Hyprland versions are outside the tested target.
 
-## Configure
+## Guides
 
-Use `christmas-mode status` to see which effects are enabled. The installed writer validates changes and applies them live when the overlay is running.
-
-```bash
-christmas-mode configure snowflakeStyle mixed crystalRatio 0.30 crystalRotation true
-christmas-mode configure depthIntensity 50 windStrength 25 windGusts true
-christmas-mode set windowSnow on
-christmas-mode snow-style powder
-christmas-mode plow
-christmas-mode reset-settings
-```
-
-`plow` calls the actual truck on the running outputs. `reset-settings` restores factory preferences and keeps snowbanks and snowmen. `reset-snow --yes` explicitly clears saved snow after stopping the overlay. See [shipped defaults](config/defaults.json) and the [settings schema](src/settings-schema.json) for all settings and accepted ranges.
-
-A fresh install selects the focused output for the garland. To select a different output or several outputs, find their names with `hyprctl monitors` and pass a JSON list, for example `christmas-mode configure barMonitors '["eDP-1","HDMI-A-1"]'`. Factory reset clears this screen selection.
-
-## Update or uninstall
-
-```bash
-christmas-mode off
-git pull --ff-only
-./bin/install.sh
-# Start when wanted
-christmas-mode on
-```
-
-Keep the Git clone for updates. Installed files are copied to a versioned payload. The installer switches versions only while the overlay is stopped, leaves your settings in place, and reuses the already installed optional integrations.
-
-```bash
-./bin/uninstall.sh
-```
-
-The uninstaller stops the managed service and removes its files, links, and marked integration blocks. Preferences and saved snow remain available for a later reinstall. To also remove saved settings, snowbanks, and snowmen, explicitly use `./bin/uninstall.sh --remove-data`. Remove any hand-written Lua hook yourself and run `hyprctl reload` if you enabled middle-button input.
-
-## Troubleshooting
-
-- For startup errors, check `journalctl --user -u christmas-overlay.service -b`. Run the controller from a Hyprland terminal so it can find the correct compositor socket.
-- If an installer reports an existing path, inspect it and retain anything from another installation. The public installer cannot adopt the older developer layout automatically.
-- If a preference file is damaged, preserve it for inspection. The overlay can use its last validated settings or factory defaults. `christmas-mode reset-settings` replaces preferences on request.
-- Snow on windows is conservative. It targets visible floating windows with suitable straight top edges and uses Hyprland’s exposed geometry to approximate occlusion.
-- The beta caps snowfall rendering at 24 FPS by default and uses small cached crystal textures. Reduce `density`, `maxParticles`, or `fps` if your desktop needs less work. App callback timing and compositor presentation timing are different measurements.
-- The garland is drawn along the left edge of the selected output. Other sidebar positions and custom shell geometry may need manual screen selection or disabling the garland.
+- [Installation, updates and removal](docs/INSTALLATION.md)
+- [Everyday use and mouse controls](docs/USAGE.md)
+- [Configuration and saved state](docs/CONFIGURATION.md)
+- [Troubleshooting and diagnostics](docs/TROUBLESHOOTING.md)
+- [Add a release video and link the poster](docs/ADD_VIDEO.md)
 
 ## Contributing
 
-Use [Issues](https://github.com/Nazar1Kazakov/christmas-overlay/issues) for bugs and ideas. See [CONTRIBUTING.md](CONTRIBUTING.md) for private test commands and [SECURITY.md](SECURITY.md) for reporting security issues.
+Issues and small, focused pull requests are welcome. Read the [contribution guide](CONTRIBUTING.md), [report a bug or suggest an idea](https://github.com/Nazar1Kazakov/christmas-overlay/issues/new/choose), or use the [security reporting instructions](SECURITY.md) for vulnerabilities.
 
-Christmas Overlay is licensed under [MIT](LICENSE). Quickshell, Hyprland, Caelestia, and Qt remain separate dependencies under their own licenses. The four crystal textures are original project artwork.
+## License and credits
+
+Christmas Overlay is [MIT licensed](LICENSE). The crystal textures, winter banner and demo poster are original project artwork. Hyprland, Quickshell, Qt and optional Caelestia integrations use their respective upstream licenses. [Release notes](CHANGELOG.md)

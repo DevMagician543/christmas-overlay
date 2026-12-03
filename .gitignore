@@ -15,6 +15,8 @@
 *.zip
 *.tar.gz
 !/src/snowflakes/crystal-*.png
+!/docs/media/winter-banner.webp
+!/docs/media/demo-poster.webp
 *.log
 *.journal
 *.qslog

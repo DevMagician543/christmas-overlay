@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to Christmas Overlay.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the use case and where the current behavior falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Suggested behavior
+      description: Explain what the change would look like in use.
+    validations:
+      required: true

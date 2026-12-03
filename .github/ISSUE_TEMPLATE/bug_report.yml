@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible problem with Christmas Overlay.
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: What happened?
+      description: Include the steps to reproduce it, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the release or commit, distribution, Hyprland and Quickshell versions, and any optional integrations you installed. For visual issues, include output size, scale and orientation.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant settings, logs or screenshots
+      description: Share a small, reviewed excerpt and remove private information.
+    validations:
+      required: false
