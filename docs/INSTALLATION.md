@@ -56,10 +56,11 @@ Remove a hand-written hook before uninstalling. To unload a hook, run `hyprctl r
 ```bash
 christmas-mode off
 ./bin/install.sh --with-nexus
+caelestia shell --restart --daemon
 christmas-mode on
 ```
 
-Find the Christmas page under **Nexus → Background elements → Christmas** when Caelestia next loads Nexus. If the installer flags an unsupported layout, use the core installation and the CLI. You can combine `--with-input` and `--with-nexus` in a single install command. [Nexus troubleshooting](TROUBLESHOOTING.md#nexus-page-missing)
+Find the Christmas page under **Nexus → Background elements → Christmas**. With this integration, Caelestia starts and stops the overlay. The Christmas Mode switch and the CLI commands `on`, `off`, and `toggle` save your choice for future Caelestia sessions, including after a reboot. If the installer flags an unsupported layout, use the core installation and the CLI. You can combine `--with-input` and `--with-nexus` in a single install command. [Nexus troubleshooting](TROUBLESHOOTING.md#nexus-page-missing)
 
 ## Update
 
@@ -71,6 +72,8 @@ git pull --ff-only
 ./bin/install.sh
 christmas-mode on
 ```
+
+For an existing Caelestia integration, you can leave your saved choice as it is. Run the installer, then reload Caelestia to pick up the new version.
 
 ## Uninstall
 

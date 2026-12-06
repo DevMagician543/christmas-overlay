@@ -117,7 +117,7 @@ PageBase {
 
     readonly property Process statusReader: Process {
         id: statusProcess
-        command: ["systemctl", "--user", "is-active", "--quiet", "christmas-overlay.service"]
+        command: [root.controller, "is-enabled"]
         onExited: code => {
             root.serviceActive = code === 0;
             root.serviceKnown = true;

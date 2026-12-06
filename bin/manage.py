@@ -18,8 +18,8 @@ NAME = "christmas-overlay"
 UNIT = NAME + ".service"
 MARKER = "# Managed by Christmas Overlay\n"
 PAYLOAD = (
-    "bin/christmas-mode", "bin/update-settings.py", "config/defaults.json",
-    "hyprland/christmas-pointer.lua", "src/ChristmasPage.qml", "src/Engine.js",
+    "bin/christmas-mode", "bin/start-session-overlay.py", "bin/update-settings.py", "config/defaults.json",
+    "hyprland/christmas-pointer.lua", "src/ChristmasPage.qml", "src/ChristmasSession.qml", "src/Engine.js",
     "src/Overlay.qml", "src/OverlaySettings.qml", "src/Paths.js", "src/SnowArt.js",
     "src/WindowSnow.js", "src/settings-schema.json", "src/shell.qml", "LICENSE",
     *(f"src/snowflakes/crystal-{i}.png" for i in range(1, 5)),
@@ -159,6 +159,7 @@ class Installation:
         self.unit = cfg / "systemd/user" / UNIT
         self.hypr = cfg / "hypr/hyprland.lua"
         self.nexus = cfg / "quickshell/caelestia/modules/nexus"
+        self.caelestia = self.nexus.parents[1] / "shell.qml"
         self.background = self.nexus / "pages/background"
         self.launcher = safe_path(Path.home() / ".local/bin/christmas-mode")
         self.links = {self.launcher: self.current / "bin/christmas-mode",
@@ -221,6 +222,10 @@ class Installation:
             for path, text, anchor, before in rows:
                 edit = background_hook_edit if path == contents else hook_edit
                 results.append(edit(path, text, enable, anchor, before))
+            if enable or present(self.caelestia):
+                source = json.dumps((self.current / "src/ChristmasSession.qml").as_uri())
+                session = block("//", f"    Loader {{ source: {source} }}")
+                results.append(hook_edit(self.caelestia, session, enable, r"^ShellRoot \{\n"))
         return results
 
     def write_edits(self, edits):
@@ -242,10 +247,12 @@ class Installation:
     def install(self, use_input, use_nexus):
         output = desktop_check()
         self.preflight()
+        page = self.background / "ChristmasPage.qml"
+        use_nexus = use_nexus or (page.is_symlink() and os.readlink(page) == str(self.current / "src/ChristmasPage.qml"))
         edits = self.edits(True, use_input, use_nexus)
         for folder in (self.config, self.state, self.unit.parent, self.launcher.parent):
             folder.mkdir(parents=True, mode=0o700, exist_ok=True)
-        for filename in ("settings.json", "settings.json.last-good"):
+        for filename in ("settings.json", "settings.json.last-good", "mode"):
             path = self.config / filename
             if present(path) and (path.is_symlink() or not path.is_file()):
                 raise RuntimeError(f"Use a regular file for {path}")
@@ -315,7 +322,9 @@ class Installation:
         for path, target in self.links.items():
             link(path, target)
         if use_nexus:
-            link(self.background / "ChristmasPage.qml", self.current / "src/ChristmasPage.qml")
+            link(page, self.current / "src/ChristmasPage.qml")
+            if not (mode := self.config / "mode").exists():
+                write(mode, b"off\n")
         self.write_edits(edits)
         print(f"Installed source in {self.current}\nSettings in {self.config}\nSnow state in {self.state}\nController at {self.launcher}")
         if use_input:
@@ -323,10 +332,11 @@ class Installation:
         else:
             print("Run the installer with --with-input to add the optional middle-button bridge.")
         if use_nexus:
-            print("Open Background elements → Christmas when Caelestia next loads the Nexus page.")
+            print("Reload Caelestia to apply the integration. Christmas Mode follows its saved preference.")
         elif self.background.is_dir():
             print("Caelestia Nexus detected. Use --with-nexus to install its optional page.")
-        print("Run christmas-mode on to start this session.")
+        if not use_nexus:
+            print("Run christmas-mode on to start this session.")
 
     def uninstall(self, remove_data):
         self.preflight()
@@ -341,6 +351,8 @@ class Installation:
             run("systemctl", "--user", "stop", UNIT)
         self.write_edits(edits)
         if has_nexus:
+            subprocess.run(["quickshell", "--path", str(self.current / "src/shell.qml"), "kill"],
+                           capture_output=True, timeout=10)
             page.unlink()
         for path in self.links:
             path.unlink(missing_ok=True)
@@ -349,7 +361,7 @@ class Installation:
         self.current.unlink(missing_ok=True)
         self.remove_payloads()
         if remove_data:
-            for path in [self.config / "settings.json", self.config / "settings.json.last-good",
+            for path in [self.config / "settings.json", self.config / "settings.json.last-good", self.config / "mode",
                          *(p for p in self.state.glob("snow*") if re.fullmatch(
                              r"snow(?:men)?-[A-Za-z0-9_.-]+\.json(?:\.recovery)?", p.name))]:
                 if path.is_file() and not path.is_symlink():

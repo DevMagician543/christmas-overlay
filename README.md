@@ -36,7 +36,7 @@ Add `~/.local/bin` to your `PATH` to use the shorter `christmas-mode` command. C
 
 - The **core overlay and CLI** use the install command above.
 - For **middle-button interaction**, run `./bin/install.sh --with-input` and reload with `hyprctl reload`.
-- For **Caelestia Nexus settings**, run `./bin/install.sh --with-nexus` and open **Background elements → Christmas** when Caelestia next loads Nexus.
+- For **Caelestia integration**, run `./bin/install.sh --with-nexus`, reload Caelestia, and open **Background elements → Christmas**. Christmas Mode remembers your choice and runs with Caelestia.
 
 The flags can be combined. See the [installation guide](docs/INSTALLATION.md) for a manual Lua hook, storage paths, updates and removal.
 

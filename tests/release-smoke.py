@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 API = runpy.run_path(str(ROOT / "tests/phase1-isolated.py"))
 OUTPUTS = API["OUTPUTS"]
 wait_for = API["wait_for"]
+stop = API["stop"]
 
 # The unit parser here is limited to this project's generated unit.
 # The separate systemd-analyze check validates systemd's actual parser.
@@ -243,6 +244,9 @@ assert(not enabled and events[3] == "christmas-pointer|up|20.00|70.00")
     if nexus_source:
         nexus = cfg / "quickshell/caelestia/modules/nexus"
         nexus_files = copy_nexus_fixture(nexus_source, nexus)
+        caelestia = nexus.parents[1] / "shell.qml"
+        caelestia.write_text("import QtQuick\nimport Quickshell\nShellRoot {\n}\n")
+        nexus_files[caelestia] = caelestia.read_bytes()
         run(install, "--with-nexus")
         installed = {path: path.read_bytes() for path in nexus_files}
         assert all(text.count(b"BEGIN Christmas Overlay") == 1 for text in installed.values())
@@ -255,6 +259,45 @@ assert(not enabled and events[3] == "christmas-pointer|up|20.00|70.00")
         assert page.is_symlink() and page.resolve() == (app / "current/src/ChristmasPage.qml").resolve()
         run(install, "--with-nexus")
         assert all(path.read_bytes() == text for path, text in installed.items())
+        assert "Christmas Mode: off" in run(launcher, "status")
+        overlay_path = app / "current/src/shell.qml"
+
+        def overlay_running():
+            return subprocess.run(["quickshell", "-p", str(overlay_path), "ipc", "call", "christmas", "status"],
+                                  env=env, capture_output=True, text=True, timeout=2).stdout.strip() == "running"
+
+        def launch_caelestia():
+            return fixture.start("caelestia-session", ["quickshell", "--path", str(caelestia), "--no-color"])
+
+        desktop = launch_caelestia()
+        try:
+            run(launcher, "on")
+            wait_for(overlay_running, timeout=8)
+            assert not (fixture.runtime / "overlay-test.pid").exists()
+            overlay_pid = re.search(r"Process ID: (\d+)", run("quickshell", "-p", overlay_path, "list"))[1]
+            desktop.kill()
+            desktop.wait(timeout=5)
+
+            def overlay_exited():
+                process = Path("/proc") / overlay_pid / "stat"
+                try:
+                    return process.read_text().rsplit(")", 1)[1].split()[0] == "Z"
+                except FileNotFoundError:
+                    return True
+
+            wait_for(overlay_exited)
+            assert "Christmas Mode: on" in run(launcher, "status")
+            desktop = launch_caelestia()
+            wait_for(overlay_running, timeout=8)
+            run(launcher, "off")
+            wait_for(lambda: not overlay_running())
+            stop(desktop)
+            desktop = launch_caelestia()
+            wait_for(lambda: "Process ID:" in run("quickshell", "-p", caelestia, "list"))
+            assert "Christmas Mode: off" in run(launcher, "status") and not overlay_running()
+        finally:
+            stop(desktop)
+        print("PASS Caelestia owns the overlay process and restores both saved choices on restart", flush=True)
         run(install, "--with-nexus")
         assert all(path.read_bytes() == text for path, text in installed.items())
 
