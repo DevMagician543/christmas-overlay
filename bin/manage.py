@@ -19,7 +19,8 @@ UNIT = NAME + ".service"
 MARKER = "# Managed by Christmas Overlay\n"
 PAYLOAD = (
     "bin/christmas-mode", "bin/start-session-overlay.py", "bin/update-settings.py", "config/defaults.json",
-    "hyprland/christmas-pointer.lua", "src/ChristmasPage.qml", "src/ChristmasSession.qml", "src/Engine.js",
+    "hyprland/christmas-pointer.lua", "src/ChristmasMode.qml", "src/ChristmasPage.qml",
+    "src/ChristmasSession.qml", "src/Engine.js",
     "src/Overlay.qml", "src/OverlaySettings.qml", "src/Paths.js", "src/SnowArt.js",
     "src/WindowSnow.js", "src/settings-schema.json", "src/shell.qml", "LICENSE",
     *(f"src/snowflakes/crystal-{i}.png" for i in range(1, 5)),
@@ -148,6 +149,45 @@ def background_hook_edit(path, inserted, enable, anchor, before):
     return path, raw, target
 
 
+def quick_toggle_edit(path, source, enable):
+    if path.is_symlink() or not path.is_file():
+        return None
+    raw = path.read_bytes()
+    text = raw.decode("utf-8")
+    loader = block("//", f"    Loader {{ id: christmasMode; source: {json.dumps(source)} }}")
+    button = block("//", """                DelegateChoice {
+                    roleValue: "christmas"
+                    delegate: Toggle {
+                        icon: "ac_unit"
+                        checked: christmasMode.item?.active ?? false
+                        enabled: !!christmasMode.item && !christmasMode.item.toggling
+                        Accessible.name: qsTr("Christmas Mode")
+                        onClicked: christmasMode.item.toggle()
+                    }
+                }""")
+    config_model = "            return true;\n        });\n"
+    edits = (
+        ("    ColumnLayout {\n", loader + "    ColumnLayout {\n"),
+        (config_model, "            return true;\n        }).concat(christmasMode.item ? [{ id: \"christmas\" }] : []); // Christmas Overlay\n"),
+        ("                role: \"id\"\n", "                role: \"id\"\n\n" + button),
+    )
+    if enable:
+        if all(new in text for _, new in edits):
+            return path, raw, raw
+        if "Christmas Overlay" in text:
+            raise RuntimeError(f"The managed Christmas Quick Toggles entry in {path} was edited.")
+        if not all(text.count(old) == 1 for old, _ in edits):
+            return None
+        for old, new in edits:
+            text = text.replace(old, new, 1)
+    elif "Christmas Overlay" in text:
+        if not all(new in text for _, new in edits):
+            raise RuntimeError(f"The managed Christmas Quick Toggles entry in {path} was edited.")
+        for old, new in edits:
+            text = text.replace(new, old, 1)
+    return path, raw, text.encode("utf-8")
+
+
 class Installation:
     def __init__(self):
         cfg = safe_path(xdg("XDG_CONFIG_HOME", ".config"))
@@ -160,6 +200,7 @@ class Installation:
         self.hypr = cfg / "hypr/hyprland.lua"
         self.nexus = cfg / "quickshell/caelestia/modules/nexus"
         self.caelestia = self.nexus.parents[1] / "shell.qml"
+        self.quick_toggles = self.nexus.parent / "utilities/cards/Toggles.qml"
         self.background = self.nexus / "pages/background"
         self.launcher = safe_path(Path.home() / ".local/bin/christmas-mode")
         self.links = {self.launcher: self.current / "bin/christmas-mode",
@@ -226,6 +267,9 @@ class Installation:
                 source = json.dumps((self.current / "src/ChristmasSession.qml").as_uri())
                 session = block("//", f"    Loader {{ source: {source} }}")
                 results.append(hook_edit(self.caelestia, session, enable, r"^ShellRoot \{\n"))
+            toggle = quick_toggle_edit(self.quick_toggles, (self.current / "src/ChristmasMode.qml").as_uri(), enable)
+            if toggle:
+                results.append(toggle)
         return results
 
     def write_edits(self, edits):

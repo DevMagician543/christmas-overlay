@@ -172,6 +172,12 @@ def verify(fixture, artifacts, installed_shell, scheme):
             marker = "        function flakeDebug(): string {"
             assert text.count(marker) == 1
             text = text.replace("            model: garlandScene.visible ?", "            id: bulbs\n            model: garlandScene.visible ?")
+            text = text.replace("        property real extension: 0", """        property real extension: 0
+        property bool observedDrop: false
+        onExtensionChanged: {
+            if (extension === 0) observedDrop = false;
+            else if (extension < 1) observedDrop = true;
+        }""")
             text = text.replace(marker, """        function phase4Impact(): string {
             return JSON.stringify([win.settings.snowballSoftImpact,win.settings.snowballBreakImpact,
                 Engine.hardImpactSpeed(win.settings)]);
@@ -182,6 +188,11 @@ def verify(fixture, artifacts, installed_shell, scheme):
         }
         function phase4Twinkle(): string {
             return JSON.stringify([garlandScene.lastTwinkleTime, garlandScene.twinkleTime]);
+        }
+        function phase4Drop(): string {
+            const last = bulbs.itemAt(bulbs.count - 1);
+            return JSON.stringify({count: bulbs.count, landed: garlandScene.extension === 1,
+                moved: garlandScene.observedDrop, aligned: last && Math.abs(last.y + last.radius - last.centerY) < .001});
         }
         function flakeDebug(): string {""")
         source.write_text(text)
@@ -356,6 +367,14 @@ def verify(fixture, artifacts, installed_shell, scheme):
         roles = ("primary", "secondary", "tertiary")
         accents = ["#" + scheme_data["colours"][role].lstrip("#").lower() for role in roles]
         assert_bulbs(accents)
+        def drops():
+            return [json.loads(fixture.on_output(private, output, "phase4Drop")) for output in OUTPUTS]
+
+        controller_env = fixture.env | {"CHRISTMAS_OVERLAY_CONFIG_DIR": str(config.parent)}
+        subprocess.run([str(controller), "set", "garland", "off"], env=controller_env, check=True, timeout=5)
+        wait_for(lambda: all(d["count"] == 0 and not d["moved"] for d in drops()))
+        subprocess.run([str(controller), "set", "garland", "on"], env=controller_env, check=True, timeout=5)
+        wait_for(lambda: all(d["moved"] and d["landed"] and d["aligned"] for d in drops()))
         updated_accents = ["#55ffff", "#aa33ee", "#b6c23e"]
         scheme_data["colours"].update(dict(zip(roles, (color[1:] for color in updated_accents))))
         replace(scheme_path, scheme_data)

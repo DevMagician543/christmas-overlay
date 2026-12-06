@@ -263,8 +263,7 @@ PanelWindow {
     function snowmanAt(x, y) {
         for (let i=sim.snowmen.length-1;i>=0;i--) {
             const man=sim.snowmen[i], r=man.r;
-            const base=Engine.snowmanFoot(sim,man,settings)-r[0];
-            const torso=base-(r[0]+r[1])*.92, head=torso-(r[1]+r[2])*.91;
+            const [base,torso,head]=Engine.snowmanCenters(r,Engine.snowmanFoot(sim,man,settings));
             if (Math.hypot(x-man.x,y-base)<=r[0]+5 || Math.hypot(x-man.x,y-torso)<=r[1]+5 ||
                 Math.hypot(x-man.x,y-head)<=r[2]+8) return man;
         }
@@ -803,6 +802,7 @@ PanelWindow {
         id: garlandScene
         width: 70
         height: parent.height
+        clip: true
         visible: {
             const cfg = win.settings;
             if (!cfg.garland || cfg.barEdge !== "left")
@@ -817,6 +817,9 @@ PanelWindow {
             : win.garlandPalette.length ? win.garlandPalette : ["#ffbe5d"]
         property double lastTwinkleTime: Date.now()
         property real twinkleTime: 0
+        readonly property bool hanging: visible && win.visible
+        readonly property real anchorY: 12
+        property real extension: 0
 
         function wireX(y) { return 56 + 2 * Math.sin(y * .018); }
         function updateTwinkle() {
@@ -825,7 +828,28 @@ PanelWindow {
             twinkleTime += Math.max(0, now - lastTwinkleTime) / 1000 * speed;
             lastTwinkleTime = now;
         }
-        onVisibleChanged: if (visible) lastTwinkleTime = Date.now()
+        onHangingChanged: {
+            if (!dropAnimation) return;
+            if (hanging) {
+                lastTwinkleTime = Date.now();
+                dropAnimation.restart();
+            } else {
+                dropAnimation.stop();
+                extension = 0;
+            }
+        }
+        Component.onCompleted: if (hanging && !dropAnimation.running) dropAnimation.start()
+
+        NumberAnimation {
+            id: dropAnimation
+            target: garlandScene
+            property: "extension"
+            from: 0
+            to: 1
+            duration: 720
+            easing.type: Easing.OutBack
+            easing.overshoot: 0.55
+        }
 
         Timer {
             id: garlandTimer
@@ -838,6 +862,7 @@ PanelWindow {
         Canvas {
             id: garlandWire
             anchors.fill: parent
+            transform: Scale { origin.y: garlandScene.anchorY; yScale: garlandScene.extension }
             onHeightChanged: requestPaint()
             onAvailableChanged: if (available) requestPaint()
             onPaint: {
@@ -846,8 +871,8 @@ PanelWindow {
                 c.strokeStyle = "rgba(29,35,43,.8)";
                 c.lineWidth = 1;
                 c.beginPath();
-                c.moveTo(56, 12);
-                for (let y = 12; y < height - 12; y += 12)
+                c.moveTo(56, garlandScene.anchorY);
+                for (let y = garlandScene.anchorY; y < height - 12; y += 12)
                     c.lineTo(garlandScene.wireX(y), y);
                 c.stroke();
             }
@@ -858,12 +883,13 @@ PanelWindow {
                 required property int index
                 readonly property real centerY: 22 + index * 33
                 x: garlandScene.wireX(centerY) - radius
-                y: centerY - radius
+                y: garlandScene.anchorY + (centerY - garlandScene.anchorY) * garlandScene.extension - radius
                 width: 4.6
                 height: width
                 radius: width / 2
                 color: garlandScene.bulbColors[index % garlandScene.bulbColors.length]
-                opacity: (.42 + .18 * Math.sin(garlandScene.twinkleTime * 1.1 + centerY * .09)) * 1.16
+                opacity: Math.min(1, garlandScene.extension * 3)
+                    * (.42 + .18 * Math.sin(garlandScene.twinkleTime * 1.1 + centerY * .09)) * 1.16
             }
         }
     }
@@ -883,7 +909,7 @@ PanelWindow {
             onAvailableChanged: if (available) requestPaint()
             onPaint: {
                 const c=getContext("2d");c.clearRect(0,0,width,height);
-                if (radii) SnowArt.snowman(c,radii,width/2,height);
+                if (radii) SnowArt.snowman(c,radii,width/2,Engine.snowmanCenters(radii,height));
             }
         }
     }

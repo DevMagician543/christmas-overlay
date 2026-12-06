@@ -208,7 +208,15 @@ local monitor = {name = "test-output"}
 local position = {x = 10, y = 70}
 local tick, enabled
 hl = {
+    layer_rule = function(options)
+        assert(options.match.namespace == "^christmas-overlay$" and options.animation == "fade")
+    end,
     bind = function(key, fn, options)
+        if key == "CTRL+SUPER+C" then
+            assert(fn == '"$HOME/.local/bin/christmas-mode" toggle')
+            binds.toggle = fn
+            return
+        end
         assert(key == "mouse:274" and options.non_consuming)
         binds[options.release and "up" or "down"] = fn
     end,
@@ -222,11 +230,11 @@ hl = {
         return {{monitor = monitor}}
     end,
     get_cursor_pos = function() return position end,
-    dsp = {event = function(message) return message end},
+    dsp = {event = function(message) return message end, exec_cmd = function(command) return command end},
     dispatch = function(message) table.insert(events, message) end,
 }
 dofile(arg[1])
-assert(not enabled)
+assert(not enabled and binds.toggle)
 binds.down()
 assert(enabled and events[1] == "christmas-pointer|down|10.00|70.00")
 position.x = 20
@@ -247,9 +255,28 @@ assert(not enabled and events[3] == "christmas-pointer|up|20.00|70.00")
         caelestia = nexus.parents[1] / "shell.qml"
         caelestia.write_text("import QtQuick\nimport Quickshell\nShellRoot {\n}\n")
         nexus_files[caelestia] = caelestia.read_bytes()
+        quick_toggles = nexus.parent / "utilities/cards/Toggles.qml"
+        quick_toggles.parent.mkdir(parents=True)
+        quick_toggles.write_text("""import QtQuick
+Item {
+    id: root
+    property var available: [].filter(item => {
+            return true;
+        });
+    ColumnLayout {
+        DelegateChooser {
+                role: "id"
+        }
+    }
+}
+""")
+        nexus_files[quick_toggles] = quick_toggles.read_bytes()
         run(install, "--with-nexus")
         installed = {path: path.read_bytes() for path in nexus_files}
-        assert all(text.count(b"BEGIN Christmas Overlay") == 1 for text in installed.values())
+        assert all(text.count(b"BEGIN Christmas Overlay") == 1
+                   for path, text in installed.items() if path != quick_toggles)
+        assert installed[quick_toggles].count(b"BEGIN Christmas Overlay") == 2
+        assert b'roleValue: "christmas"' in installed[quick_toggles]
         background = nexus / "pages/background/BackgroundPage.qml"
         joined = b"last: false // Christmas Overlay"
         assert joined in installed[background]
