@@ -232,7 +232,7 @@ PanelWindow {
         refreshWindowCaps();
         bottomScene.requestPaint();
         updateActorVisuals();
-        if (windowChunkCount) updateVisuals();
+        updateWindowChunkVisuals();
     }
     function plowTime() {
         return plowClock.elapsed();
@@ -468,6 +468,9 @@ PanelWindow {
             const strip = capStrips.itemAt(i);
             if (strip && strip.paintedRevision !== windowCaps[i].revision) strip.requestPaint();
         }
+        metrics.renderFrames++;metrics.renderMs+=Date.now()-begin;
+    }
+    function updateWindowChunkVisuals() {
         for (let i = 0; i < sim.windowChunks.length; i++) {
             const item = fallingChunks.itemAt(i);
             if (!item) continue;
@@ -478,7 +481,6 @@ PanelWindow {
             item.height = item.width * chunk.aspect;
             item.opacity = chunk.delay > 0 ? 0 : chunk.alpha * (chunk.settle ? chunk.settle / Engine.WINDOW_DUST_SETTLE : 1);
         }
-        metrics.renderFrames++;metrics.renderMs+=Date.now()-begin;
     }
     function updateActorVisuals() {
         for (let i=0;i<ballCount;i++) {
@@ -552,8 +554,8 @@ PanelWindow {
     }
     Timer {
         id: physicsTimer
-        // Held actors already follow input events. Use faster physics for throws and settling.
-        interval:win.ballsAwake && !win.heldBall && !win.heldSnowman ? 16 : 33;repeat:true
+        // Held actors follow input events. Falling snow and released actors use faster physics.
+        interval:win.windowChunkCount > 0 || (win.ballsAwake && !win.heldBall && !win.heldSnowman) ? 16 : 33;repeat:true
         running:win.visible&&(win.settings.snowfall||(win.settings.accumulation&&win.settings.snowplow)
                              ||win.plowActive||win.windowChunkCount>0||win.ballsAwake)
         onRunningChanged: if (running) win.previousTime = Date.now()
@@ -561,13 +563,14 @@ PanelWindow {
             var now=Date.now(),elapsed=now-win.previousTime,begin=now;
             win.previousTime=now;
             Engine.step(win.sim,elapsed/1000,win.settings,true,win.plowTime);
-            if (win.windowChunkCount && !win.sim.windowChunks.length && !win.settings.snowfall)
-                bottomScene.requestPaint();
+            const lastWindowChunkSettled = win.windowChunkCount > 0 && !win.sim.windowChunks.length;
             win.windowChunkCount=win.sim.windowChunks.length;
+            win.updateWindowChunkVisuals();
             const settling=win.ballsAwake;
             win.syncBallScene();
             win.updateActorVisuals();
-            if (settling&&!win.ballsAwake&&!win.settings.snowfall&&!win.plowActive) win.updateBottomScene();
+            if ((lastWindowChunkSettled || (settling && !win.ballsAwake)) && !win.settings.snowfall && !win.plowActive)
+                win.updateBottomScene();
             if (!win.plowActive && win.sim.plow) win.updatePlowSprite();
             win.metrics.physicsFrames++;win.metrics.physicsMs+=Date.now()-begin;
             win.metrics.physicsIntervalMs+=elapsed;
