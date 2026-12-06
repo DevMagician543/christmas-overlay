@@ -571,9 +571,13 @@ PanelWindow {
         }
     }
     Timer {
+        id: renderTimer
         interval:Math.max(33,Math.round(1000/Math.max(1,Math.min(30,win.settings.fps||24))));repeat:true
         running:win.visible&&(win.settings.snowfall||win.plowActive||win.ballsAwake||win.windowChunkCount>0)
-        onTriggered:win.updateVisuals()
+        onTriggered: {
+            win.updateVisuals();
+            if (garlandScene.usesSceneTimer) garlandScene.updateTwinkle();
+        }
     }
     Timer {
         interval: 16
@@ -787,9 +791,10 @@ PanelWindow {
             color: "#efbc65"
         }
     }
-    Canvas {
-        id:garlandScene
-        width:70;height:parent.height
+    Item {
+        id: garlandScene
+        width: 70
+        height: parent.height
         visible: {
             const cfg = win.settings;
             if (!cfg.garland || cfg.barEdge !== "left")
@@ -797,23 +802,52 @@ PanelWindow {
             const name = win.modelData.name;
             return Array.isArray(cfg.barMonitors) ? cfg.barMonitors.includes(name) : cfg.barMonitor === name;
         }
-        renderTarget:Canvas.Image
-        property double animationStart: Date.now()
+        // Share the scene's updates when they are frequent enough for the lights.
+        readonly property bool usesSceneTimer: visible && renderTimer.running && renderTimer.interval <= garlandTimer.interval
+        readonly property double animationStart: Date.now()
+        property real seconds: 0
+
+        function wireX(y) { return 56 + 2 * Math.sin(y * .018); }
+        function updateTwinkle() { seconds = (Date.now() - animationStart) / 1000; }
+        onVisibleChanged: if (visible) updateTwinkle()
+
         Timer {
-            interval:67;repeat:true;running:garlandScene.visible&&win.visible
-            onTriggered:garlandScene.requestPaint()
+            id: garlandTimer
+            interval: 67
+            repeat: true
+            running: garlandScene.visible && win.visible && !garlandScene.usesSceneTimer
+            onTriggered: garlandScene.updateTwinkle()
         }
-        onPaint:{
-            var c=getContext("2d");c.clearRect(0,0,width,height);
-            c.strokeStyle="rgba(29,35,43,.8)";c.lineWidth=1;
-            c.beginPath();c.moveTo(56,12);
-            for(var y=12;y<height-12;y+=12)c.lineTo(56+2*Math.sin(y*.018),y);
-            c.stroke();
-            var seconds=(Date.now()-animationStart)/1000;
-            for(y=22;y<height-16;y+=33){
-                var twinkle=(.42+.18*Math.sin(seconds*1.1+y*.09))*1.16;
-                c.fillStyle="rgba(255,190,93,"+twinkle+")";
-                c.beginPath();c.arc(56+2*Math.sin(y*.018),y,2.3,0,6.283);c.fill();
+        // Only the brightness animates. Paint the wire again when its geometry changes.
+        Canvas {
+            id: garlandWire
+            anchors.fill: parent
+            onHeightChanged: requestPaint()
+            onAvailableChanged: if (available) requestPaint()
+            onPaint: {
+                const c = getContext("2d");
+                c.clearRect(0, 0, width, height);
+                c.strokeStyle = "rgba(29,35,43,.8)";
+                c.lineWidth = 1;
+                c.beginPath();
+                c.moveTo(56, 12);
+                for (let y = 12; y < height - 12; y += 12)
+                    c.lineTo(garlandScene.wireX(y), y);
+                c.stroke();
+            }
+        }
+        Repeater {
+            model: garlandScene.visible ? Math.max(0, Math.ceil((garlandScene.height - 38) / 33)) : 0
+            Rectangle {
+                required property int index
+                readonly property real centerY: 22 + index * 33
+                x: garlandScene.wireX(centerY) - radius
+                y: centerY - radius
+                width: 4.6
+                height: width
+                radius: width / 2
+                color: "#ffbe5d"
+                opacity: (.42 + .18 * Math.sin(garlandScene.seconds * 1.1 + centerY * .09)) * 1.16
             }
         }
     }
