@@ -89,6 +89,8 @@ def copy_nexus_fixture(source, destination):
     for path, target, pattern in zip(paths, targets, transforms):
         stock = re.sub(r"^(?://|#) BEGIN Christmas Overlay\n[\s\S]*?^(?://|#) END Christmas Overlay\n",
                        "", path.read_text(), flags=re.MULTILINE)
+        if target == targets[0]:
+            stock = stock.replace("last: false // Christmas Overlay", "last: true", 1)
         target.write_text(re.sub(pattern, "\n" if target == targets[0] else "", stock, flags=re.MULTILINE))
     return {path: path.read_bytes() for path in targets}
 
@@ -243,8 +245,15 @@ assert(not enabled and events[3] == "christmas-pointer|up|20.00|70.00")
         run(install, "--with-nexus")
         installed = {path: path.read_bytes() for path in nexus_files}
         assert all(text.count(b"BEGIN Christmas Overlay") == 1 for text in installed.values())
+        background = nexus / "pages/background/BackgroundPage.qml"
+        joined = b"last: false // Christmas Overlay"
+        assert joined in installed[background]
+        # A previous installation already has the Christmas row but still rounds Shimeji.
+        background.write_bytes(installed[background].replace(joined, b"last: true", 1))
         page = nexus / "pages/background/ChristmasPage.qml"
         assert page.is_symlink() and page.resolve() == (app / "current/src/ChristmasPage.qml").resolve()
+        run(install, "--with-nexus")
+        assert all(path.read_bytes() == text for path, text in installed.items())
         run(install, "--with-nexus")
         assert all(path.read_bytes() == text for path, text in installed.items())
 

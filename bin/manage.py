@@ -133,6 +133,21 @@ def hook_edit(path, inserted, enable, anchor=None, before=False):
     return path, raw, target.encode("utf-8")
 
 
+def background_hook_edit(path, inserted, enable, anchor, before):
+    path, raw, target = hook_edit(path, inserted, enable, anchor, before)
+    last_flag = b"            last: true\n"
+    joined_flag = b"            last: false // Christmas Overlay\n"
+    if not enable:
+        target = target.replace(joined_flag, last_flag, 1)
+    elif joined_flag not in target:
+        shimeji_label = b'            icon: "pets"\n            text: qsTr("Shimeji characters")\n'
+        last_row = last_flag + shimeji_label
+        if target.count(last_row) != 1:
+            raise RuntimeError(f"Could not identify the last Nexus row in {path}.")
+        target = target.replace(last_row, joined_flag + shimeji_label, 1)
+    return path, raw, target
+
+
 class Installation:
     def __init__(self):
         cfg = safe_path(xdg("XDG_CONFIG_HOME", ".config"))
@@ -204,7 +219,8 @@ class Installation:
                 if len(registered) != 1 or not re.match(r"            }\n", registry.read_text()[registered[0].end():]):
                     raise RuntimeError("The Nexus background page stack already has another subpage after Shimeji.")
             for path, text, anchor, before in rows:
-                results.append(hook_edit(path, text, enable, anchor, before))
+                edit = background_hook_edit if path == contents else hook_edit
+                results.append(edit(path, text, enable, anchor, before))
         return results
 
     def write_edits(self, edits):

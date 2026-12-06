@@ -57,6 +57,12 @@ ShellRoot {
     }
     IpcHandler {
         target: "nexusTest"
+        function christmasRowJoinsList(): bool {
+            const shimeji = find(nexus, item => item.visible && item.text === "Shimeji characters" && item.last !== undefined);
+            const christmas = find(nexus, item => item.visible && item.text === "Christmas" && item.last !== undefined);
+            return !!shimeji && !!christmas && !shimeji.last && !christmas.first && christmas.last
+                && shimeji.bottomLeftRadius === christmas.topLeftRadius;
+        }
         function inspect(): string {
             const p = page();
             if (!p) return "{}";
@@ -233,6 +239,8 @@ def verify(fixture, artifacts, installed_shell, scheme):
         try:
             wait_for(rectangle, timeout=9)
             click("label", "Background elements")
+            wait_for(lambda: ipc("christmasRowJoinsList"))
+            capture("nexus-background-elements.png")
             click("label", "Christmas")
             wait_for(lambda: ipc("inspect").get("ready"), timeout=9)
             time.sleep(.4)
