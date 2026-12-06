@@ -17,7 +17,8 @@ API = runpy.run_path(str(ROOT / "tests/phase1-isolated.py"))
 Fixture, stop, wait_for, replace = (API[key] for key in ("Fixture", "stop", "wait_for", "replace"))
 OUTPUTS = API["OUTPUTS"]
 TITLE = "Christmas Nexus Phase 4"
-KEYS = ("snowflakeStyle", "crystalRatio", "crystalRotation", "snowballSoftImpact", "snowballBreakImpact", "garlandStyle")
+KEYS = ("snowflakeStyle", "crystalRatio", "crystalRotation", "snowballSoftImpact", "snowballBreakImpact",
+        "garlandStyle", "garlandTwinkleSpeed")
 
 NEXUS_ENTRY = """import QtQuick
 import Quickshell
@@ -68,7 +69,7 @@ ShellRoot {
             if (!p) return "{}";
             const state = {};
             for (const key of ["snowflakeStyle", "crystalRatio", "crystalRotation",
-                               "snowballSoftImpact", "snowballBreakImpact", "garlandStyle"]) {
+                               "snowballSoftImpact", "snowballBreakImpact", "garlandStyle", "garlandTwinkleSpeed"]) {
                 const row = control(key);
                 state[key] = {active: row.active?.value, enabled: row.enabled, visible: row.visible,
                               disabled: row.disabled,
@@ -179,6 +180,9 @@ def verify(fixture, artifacts, installed_shell, scheme):
             return JSON.stringify(Array.from({length: Math.min(bulbs.count, 6)},
                 (_, i) => bulbs.itemAt(i).color.toString()));
         }
+        function phase4Twinkle(): string {
+            return JSON.stringify([garlandScene.lastTwinkleTime, garlandScene.twinkleTime]);
+        }
         function flakeDebug(): string {""")
         source.write_text(text)
     controller = private / "bin/christmas-mode"
@@ -283,6 +287,19 @@ def verify(fixture, artifacts, installed_shell, scheme):
         wait_for(lambda: all(json.loads(fixture.on_output(private, output, "phase4Bulbs")) ==
                               [colors[index % len(colors)] for index in range(6)] for output in OUTPUTS))
 
+    def assert_twinkle_speed(speed):
+        def samples():
+            return [json.loads(fixture.on_output(private, output, "phase4Twinkle")) for output in OUTPUTS]
+
+        def check_speed():
+            before = samples()
+            time.sleep(.2)
+            after = samples()
+            return all(end > start and math.isclose((after_time - before_time) * 1000 / (end - start), speed)
+                       for (start, before_time), (end, after_time) in zip(before, after))
+
+        wait_for(check_speed)
+
     def capture(name):
         rect = rectangle()
         region = f"{rect['x']},{rect['y']} {rect['width']}x{rect['height']}"
@@ -350,6 +367,21 @@ def verify(fixture, artifacts, installed_shell, scheme):
         assert_bulbs(rainbow)
         print("PASS both garland palettes on both outputs, live Caelestia updates, and Rainbow selection in Nexus", flush=True)
 
+        ipc("scroll", "Twinkle speed")
+        key = "garlandTwinkleSpeed"
+        assert ipc("inspect")["controls"][key]["text"] == "2.0×"
+        assert_twinkle_speed(2)
+        click("slider", key, 1)
+        saved(garlandTwinkleSpeed=4)
+        assert_twinkle_speed(4)
+        click("reset", key)
+        saved(garlandTwinkleSpeed=2)
+        assert_twinkle_speed(2)
+        click("slider", key, 0)
+        saved(garlandTwinkleSpeed=.5)
+        assert_twinkle_speed(.5)
+        print("PASS Nexus twinkle speed slider and reset on both outputs", flush=True)
+
         ipc("scroll", "Show advanced settings")
         click("label", "Show advanced settings")
         wait_for(lambda: ipc("inspect")["advanced"])
@@ -373,7 +405,8 @@ def verify(fixture, artifacts, installed_shell, scheme):
                     assert ipc("inspect")["note"] == "Effective break speed: 620 px/s"
                     capture("nexus-impact.png")
         for key, bad in (("snowballSoftImpact","59"),("snowballSoftImpact","601"),
-                         ("snowballBreakImpact","119"),("snowballBreakImpact","881"),("crystalRatio","1.01")):
+                         ("snowballBreakImpact","119"),("snowballBreakImpact","881"),("crystalRatio","1.01"),
+                         ("garlandTwinkleSpeed", "0.49"), ("garlandTwinkleSpeed", "4.01")):
             before = config.read_bytes()
             rejected = subprocess.run([str(controller), "configure", key, bad], env=fixture.env,
                                       capture_output=True, text=True, timeout=5)
@@ -385,9 +418,10 @@ def verify(fixture, artifacts, installed_shell, scheme):
         stop(overlay)
         overlay = fixture.launch(private, "overlay-restart")
         nexus = start_nexus()
-        saved(snowflakeStyle="mixed", crystalRatio=.30, crystalRotation=False, garlandStyle="rainbow",
+        saved(snowflakeStyle="mixed", crystalRatio=.30, crystalRotation=False, garlandStyle="rainbow", garlandTwinkleSpeed=.5,
               snowballSoftImpact=600, snowballBreakImpact=880)
         assert_bulbs(rainbow)
+        assert_twinkle_speed(.5)
         appearance("mixed", .30)
         assert_rotation(False)
         assert_impact([600,880,880])
@@ -400,11 +434,13 @@ def verify(fixture, artifacts, installed_shell, scheme):
         legacy = defaults.copy()
         del legacy["snowflakeStyle"]
         del legacy["garlandStyle"]
+        del legacy["garlandTwinkleSpeed"]
         legacy["barMonitors"] = list(OUTPUTS)
         replace(config, legacy)
         wait_for(lambda: ipc("inspect")["controls"]["snowflakeStyle"]["active"] == "classic")
         wait_for(lambda: ipc("inspect")["controls"]["garlandStyle"]["active"] == "caelestia")
         assert_bulbs(updated_accents)
+        assert_twinkle_speed(2)
         appearance("classic", .30)
         assert not ipc("inspect")["controls"]["crystalRotation"]["enabled"]
         print("PASS restart, actual Nexus factory reset, and Classic fallback for missing legacy style", flush=True)

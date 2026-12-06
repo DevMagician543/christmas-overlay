@@ -812,15 +812,20 @@ PanelWindow {
         }
         // Share the scene's updates when they are frequent enough for the lights.
         readonly property bool usesSceneTimer: visible && renderTimer.running && renderTimer.interval <= garlandTimer.interval
-        readonly property double animationStart: Date.now()
         readonly property var bulbColors: win.settings.garlandStyle === "rainbow"
             ? ["#ff555b", "#ffa344", "#ffe367", "#6de487", "#65bfff", "#ca9cff"]
             : win.garlandPalette.length ? win.garlandPalette : ["#ffbe5d"]
-        property real seconds: 0
+        property double lastTwinkleTime: Date.now()
+        property real twinkleTime: 0
 
         function wireX(y) { return 56 + 2 * Math.sin(y * .018); }
-        function updateTwinkle() { seconds = (Date.now() - animationStart) / 1000; }
-        onVisibleChanged: if (visible) updateTwinkle()
+        function updateTwinkle() {
+            const now = Date.now();
+            const speed = win.settings.garlandTwinkleSpeed ?? 2;
+            twinkleTime += Math.max(0, now - lastTwinkleTime) / 1000 * speed;
+            lastTwinkleTime = now;
+        }
+        onVisibleChanged: if (visible) lastTwinkleTime = Date.now()
 
         Timer {
             id: garlandTimer
@@ -858,7 +863,7 @@ PanelWindow {
                 height: width
                 radius: width / 2
                 color: garlandScene.bulbColors[index % garlandScene.bulbColors.length]
-                opacity: (.42 + .18 * Math.sin(garlandScene.seconds * 1.1 + centerY * .09)) * 1.16
+                opacity: (.42 + .18 * Math.sin(garlandScene.twinkleTime * 1.1 + centerY * .09)) * 1.16
             }
         }
     }

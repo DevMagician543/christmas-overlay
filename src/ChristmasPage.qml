@@ -325,7 +325,6 @@ PageBase {
         EffectSwitch { text: qsTr("Snowmen"); settingKey: "snowman"; defaultValue: true }
         EffectSwitch { text: qsTr("Sidebar garland"); settingKey: "garland"; defaultValue: true }
         ChoiceSetting {
-            last: true
             label: qsTr("Garland colours")
             settingKey: "garlandStyle"
             defaultValue: "caelestia"
@@ -334,6 +333,13 @@ PageBase {
                 MenuItem { text: qsTr("Caelestia"); value: "caelestia" },
                 MenuItem { text: qsTr("Rainbow"); value: "rainbow" }
             ]
+        }
+        NumberSetting {
+            last: true
+            label: qsTr("Twinkle speed")
+            settingKey: "garlandTwinkleSpeed"
+            minimum: 0.5; maximum: 4; defaultValue: 2; step: 0.5; decimals: 1; unit: "×"
+            enabled: root.canEdit && root.setting("garland", true)
         }
 
         SectionHeader { text: qsTr("Actions") }
