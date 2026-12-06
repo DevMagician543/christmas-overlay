@@ -143,7 +143,8 @@ def check(fixture, nexus_source):
     run(install)
     run(install)
     assert unit.is_file() and launcher.is_symlink() and app.joinpath("current").is_symlink()
-    assert "Christmas Mode: off" in run(launcher,"status")
+    status = run(launcher, "status")
+    assert "Christmas Mode: off" in status and "windowSnow=on" in status
     assert json.loads(config.read_text())["barMonitors"] == [OUTPUTS[0]]
     assert not list(cfg.rglob("*.wants"))
     run("systemd-analyze", "verify", unit)

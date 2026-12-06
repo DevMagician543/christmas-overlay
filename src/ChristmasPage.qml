@@ -319,7 +319,7 @@ PageBase {
             settingKey: "accumulation"
             defaultValue: true
         }
-        EffectSwitch { text: qsTr("Snow on floating windows"); settingKey: "windowSnow" }
+        EffectSwitch { text: qsTr("Snow on floating windows"); settingKey: "windowSnow"; defaultValue: true }
         EffectSwitch { text: qsTr("Snowplow"); settingKey: "snowplow"; defaultValue: true }
         EffectSwitch { text: qsTr("Make new snowballs"); settingKey: "snowballs"; defaultValue: true }
         EffectSwitch { text: qsTr("Snowmen"); settingKey: "snowman"; defaultValue: true }

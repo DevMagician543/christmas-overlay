@@ -30,6 +30,7 @@ christmas-mode configure barMonitors '["DP-1","HDMI-A-1"]'
 | `density`, `maxParticles`, `fps` | `42`, `120`, `24` | Density, particle cap and snowfall rendering cadence |
 | `windStrength`, `depthIntensity` | `25`, `50` | Integer percentages from 0 to 100 |
 | `bottomSnowStyle` | `powder` | `classic`, `powder`, `moonlit` or `warm` |
+| `windowSnow` | `true` | Let snow collect on suitable floating windows. |
 | `plowThreshold`, `plowCooldownSeconds` | `29`, `360` | Automatic trigger height in logical pixels and minimum delay in seconds |
 | `pauseOnFullscreen` | `true` | Pause per output when it shows a true fullscreen window |
 | `barMonitors` | `[]` at factory reset | JSON list of outputs for the left-edge garland. A fresh install selects the focused output when available. |
