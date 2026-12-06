@@ -6,6 +6,7 @@
   "snowballs": true,
   "snowman": true,
   "garland": true,
+  "garlandStyle": "caelestia",
   "density": 42,
   "fallSpeed": 1.0,
   "wind": 0.15,

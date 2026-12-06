@@ -12,6 +12,7 @@ PanelWindow {
     required property ShellScreen modelData
     required property string stateDirectory
     required property var settings
+    property var garlandPalette: []
     required property int windowRounding
     property var sim: Engine.create(1,1,17)
     property int particleCount: 0
@@ -812,6 +813,9 @@ PanelWindow {
         // Share the scene's updates when they are frequent enough for the lights.
         readonly property bool usesSceneTimer: visible && renderTimer.running && renderTimer.interval <= garlandTimer.interval
         readonly property double animationStart: Date.now()
+        readonly property var bulbColors: win.settings.garlandStyle === "rainbow"
+            ? ["#ff555b", "#ffa344", "#ffe367", "#6de487", "#65bfff", "#ca9cff"]
+            : win.garlandPalette.length ? win.garlandPalette : ["#ffbe5d"]
         property real seconds: 0
 
         function wireX(y) { return 56 + 2 * Math.sin(y * .018); }
@@ -853,7 +857,7 @@ PanelWindow {
                 width: 4.6
                 height: width
                 radius: width / 2
-                color: "#ffbe5d"
+                color: garlandScene.bulbColors[index % garlandScene.bulbColors.length]
                 opacity: (.42 + .18 * Math.sin(garlandScene.seconds * 1.1 + centerY * .09)) * 1.16
             }
         }

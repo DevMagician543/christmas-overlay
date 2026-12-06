@@ -25,6 +25,7 @@
   "choices": {
     "bottomSnowStyle": ["classic", "powder", "moonlit", "warm"],
     "snowflakeStyle": ["classic", "mixed"],
+    "garlandStyle": ["caelestia", "rainbow"],
     "barEdge": ["left"]
   }
 }

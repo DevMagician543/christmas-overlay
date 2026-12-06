@@ -78,7 +78,7 @@ def copy_nexus_fixture(source, destination):
     dest_page.mkdir(parents=True)
     paths = (source / "pages/background/BackgroundPage.qml", source / "PageCompRegistry.qml",
              source / "pages/background/qmldir")
-    # A developer's installed fixture may already contain the older page.
+    # A developer's installed fixture may already contain the Christmas page.
     # Restore the three stock registration sites only in the copied files.
     transforms = (
         r'\n        NavRow \{\n            last: true\n            icon: "ac_unit"\n            text: qsTr\("Christmas"\)\n            onClicked: root.nState.openSubPage\(5\)\n        }\n',
@@ -87,7 +87,9 @@ def copy_nexus_fixture(source, destination):
     )
     targets = (dest_page / paths[0].name, destination / paths[1].name, dest_page / paths[2].name)
     for path, target, pattern in zip(paths, targets, transforms):
-        target.write_text(re.sub(pattern, "\n" if target == targets[0] else "", path.read_text(), flags=re.MULTILINE))
+        stock = re.sub(r"^(?://|#) BEGIN Christmas Overlay\n[\s\S]*?^(?://|#) END Christmas Overlay\n",
+                       "", path.read_text(), flags=re.MULTILINE)
+        target.write_text(re.sub(pattern, "\n" if target == targets[0] else "", stock, flags=re.MULTILINE))
     return {path: path.read_bytes() for path in targets}
 
 

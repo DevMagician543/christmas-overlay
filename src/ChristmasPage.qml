@@ -323,7 +323,18 @@ PageBase {
         EffectSwitch { text: qsTr("Snowplow"); settingKey: "snowplow"; defaultValue: true }
         EffectSwitch { text: qsTr("Make new snowballs"); settingKey: "snowballs"; defaultValue: true }
         EffectSwitch { text: qsTr("Snowmen"); settingKey: "snowman"; defaultValue: true }
-        EffectSwitch { last: true; text: qsTr("Sidebar garland"); settingKey: "garland"; defaultValue: true }
+        EffectSwitch { text: qsTr("Sidebar garland"); settingKey: "garland"; defaultValue: true }
+        ChoiceSetting {
+            last: true
+            label: qsTr("Garland colours")
+            settingKey: "garlandStyle"
+            defaultValue: "caelestia"
+            enabled: root.canEdit && root.setting("garland", true)
+            menuItems: [
+                MenuItem { text: qsTr("Caelestia"); value: "caelestia" },
+                MenuItem { text: qsTr("Rainbow"); value: "rainbow" }
+            ]
+        }
 
         SectionHeader { text: qsTr("Actions") }
 
