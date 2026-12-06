@@ -231,7 +231,8 @@ PanelWindow {
         lastBottomRevision=-1;
         refreshWindowCaps();
         bottomScene.requestPaint();
-        if (previous && (ballCount || fragmentCount || windowChunkCount)) updateVisuals();
+        updateActorVisuals();
+        if (windowChunkCount) updateVisuals();
     }
     function plowTime() {
         return plowClock.elapsed();
@@ -314,11 +315,11 @@ PanelWindow {
             if (movedSnowman || Math.hypot(p.x-snowmanGrab.x,p.y-snowmanGrab.y)>=3) {
                 movedSnowman=true;
                 Engine.dragSnowman(sim,heldSnowman,p.x+snowmanGrab.offsetX,p.y+snowmanGrab.offsetY,settings,dt);
-                updateSnowmanPositions();
             }
         }
         lastPointer=p;lastDragSample=now;
         syncBallScene();
+        updateActorVisuals();
         return true;
     }
     function finishSnowDrag(cancelled) {
@@ -338,14 +339,12 @@ PanelWindow {
         heldBall=null;heldSnowman=null;snowStart=null;lastPointer=null;
         snowmanGrab=null;
         syncBallScene();
-        updateSnowmanPositions();
+        updateActorVisuals();
     }
     function syncBallScene() {
         ballCount=sim.balls.length;fragmentCount=sim.ballFragments.length;
         const snowmenChanged=snowmanCount!==sim.snowmen.length;
         snowmanCount=sim.snowmen.length;
-        if (sim.ballsAwake && !ballsAwake && !settings.snowfall && !settings.snowplow && !plowActive && !windowChunkCount)
-            previousTime=Date.now();
         ballsAwake=sim.ballsAwake;
         if (sim.snowmenDirty) {
             pendingSnowmen = JSON.stringify(sim.snowmen.map(man => ({x: man.x, r: man.r})));
@@ -395,7 +394,7 @@ PanelWindow {
             sim.windowChunks.length = 0;
         }
         lastWindowSample = now;
-        applyWindowCaps(caps, now);
+        applyWindowCaps(caps);
     }
     function closeWindowCap(rawAddress) {
         if (!settings.windowSnow || !windowCaps.length) return;
@@ -403,13 +402,11 @@ PanelWindow {
         const cap = windowCaps.find(item => item.key.replace(/^0x/i, "").toLowerCase() === address);
         if (!cap) return;
         if (visible) Engine.shedWindowSnow(sim, cap, null, 0);
-        applyWindowCaps(windowCaps.filter(item => item !== cap), Date.now());
+        applyWindowCaps(windowCaps.filter(item => item !== cap));
     }
-    function applyWindowCaps(caps, now) {
+    function applyWindowCaps(caps) {
         sim.windowCaps = caps;
         if (caps !== windowCaps) windowCaps = caps;
-        if (sim.windowChunks.length && !windowChunkCount && !settings.snowfall && !settings.snowplow && !plowActive)
-            previousTime = now;
         windowChunkCount = sim.windowChunks.length;
     }
     function updateVisuals() {
@@ -481,6 +478,9 @@ PanelWindow {
             item.height = item.width * chunk.aspect;
             item.opacity = chunk.delay > 0 ? 0 : chunk.alpha * (chunk.settle ? chunk.settle / Engine.WINDOW_DUST_SETTLE : 1);
         }
+        metrics.renderFrames++;metrics.renderMs+=Date.now()-begin;
+    }
+    function updateActorVisuals() {
         for (let i=0;i<ballCount;i++) {
             const item=ballItems.itemAt(i), ball=sim.balls[i];
             if (!item || !ball) continue;
@@ -493,11 +493,12 @@ PanelWindow {
             if (!item || !fragment) continue;
             item.width=fragment.r*2;item.x=fragment.x-fragment.r;item.y=fragment.y-fragment.r;
         }
-        const snap=sim.stackPreview;
-        stackGuide.visible=!!snap;
-        if (snap) {stackGuide.width=snap.r*2;stackGuide.x=snap.x-snap.r;stackGuide.y=snap.y-snap.r;}
+        if (stackGuide) {
+            const snap=sim.stackPreview;
+            stackGuide.visible=!!snap;
+            if (snap) {stackGuide.width=snap.r*2;stackGuide.x=snap.x-snap.r;stackGuide.y=snap.y-snap.r;}
+        }
         updateSnowmanPositions();
-        metrics.renderFrames++;metrics.renderMs+=Date.now()-begin;
     }
     onWidthChanged: resetSimulation()
     onHeightChanged: resetSimulation()
@@ -505,7 +506,7 @@ PanelWindow {
         target: win.modelData
         function onGeometryChanged() { win.resetSimulation(); }
     }
-    onWindowRoundingChanged: refreshWindowCaps(false)
+    onWindowRoundingChanged: if (settings?.windowSnow) refreshWindowCaps(false)
     onPauseOnFullscreenChanged: detectFullscreen()
     onVisibleChanged: {if(visible){previousTime=Date.now();lastRenderTime=previousTime;}else finishSnowDrag(true);}
     onSettingsChanged: {
@@ -551,9 +552,11 @@ PanelWindow {
     }
     Timer {
         id: physicsTimer
-        interval:33;repeat:true
+        // Held actors already follow input events. Use faster physics for throws and settling.
+        interval:win.ballsAwake && !win.heldBall && !win.heldSnowman ? 16 : 33;repeat:true
         running:win.visible&&(win.settings.snowfall||(win.settings.accumulation&&win.settings.snowplow)
                              ||win.plowActive||win.windowChunkCount>0||win.ballsAwake)
+        onRunningChanged: if (running) win.previousTime = Date.now()
         onTriggered:{
             var now=Date.now(),elapsed=now-win.previousTime,begin=now;
             win.previousTime=now;
@@ -563,7 +566,8 @@ PanelWindow {
             win.windowChunkCount=win.sim.windowChunks.length;
             const settling=win.ballsAwake;
             win.syncBallScene();
-            if (settling&&!win.ballsAwake&&!win.settings.snowfall&&!win.plowActive) win.updateVisuals();
+            win.updateActorVisuals();
+            if (settling&&!win.ballsAwake&&!win.settings.snowfall&&!win.plowActive) win.updateBottomScene();
             if (!win.plowActive && win.sim.plow) win.updatePlowSprite();
             win.metrics.physicsFrames++;win.metrics.physicsMs+=Date.now()-begin;
             win.metrics.physicsIntervalMs+=elapsed;
